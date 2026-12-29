@@ -1,4 +1,3 @@
-import { pluginFile } from "@earendil-works/chord/plugins";
 import {
   arr,
   bool,
@@ -99,14 +98,6 @@ export const ElephantsRuntime = elephantsPlugin.local("runtime", {
   },
 });
 
-function resolveWasmPath(): string | undefined {
-  try {
-    return pluginFile("wasm/elephants_wasm.wasm");
-  } catch {
-    return undefined;
-  }
-}
-
 function toMutablePlan(plan: ReturnType<ElephantsKernel["compileMountPlan"]>) {
   return {
     base_mode: plan.base_mode,
@@ -141,7 +132,7 @@ export function serveElephantsRuntime(host: FacetHost<PiRoamPrincipal>): void {
   host.serve(ElephantsRuntime, () => {
     let kernelPromise: Promise<ElephantsKernel> | undefined;
     const getKernel = (): Promise<ElephantsKernel> => {
-      kernelPromise ??= ElephantsKernel.load(resolveWasmPath());
+      kernelPromise ??= ElephantsKernel.load();
       return kernelPromise;
     };
 

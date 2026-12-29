@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
+import { pluginFile } from "@earendil-works/chord/plugins";
 
 export type AccessLevel = "Hidden" | "ReadOnly" | "ReadWrite";
 export type BaseMode = "LiveWorkingTree";
@@ -82,6 +82,14 @@ type WasmExports = {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
+function defaultWasmPath(): string {
+  try {
+    return pluginFile("wasm/elephants_wasm.wasm");
+  } catch {
+    return resolve("wasm", "elephants_wasm.wasm");
+  }
+}
+
 /**
  * In-process WebAssembly client for `elephants_wasm.wasm` (`adr:stateless-wasm-json-ir`).
  */
@@ -93,8 +101,7 @@ export class ElephantsKernel {
   }
 
   static async load(wasmPath?: string): Promise<ElephantsKernel> {
-    const resolved =
-      wasmPath ?? resolve(dirname(fileURLToPath(import.meta.url)), "wasm", "elephants_wasm.wasm");
+    const resolved = wasmPath ?? defaultWasmPath();
     const bytes = await readFile(resolved);
     const { instance } = await WebAssembly.instantiate(bytes, {});
     return new ElephantsKernel(instance.exports as unknown as WasmExports);
