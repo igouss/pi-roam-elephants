@@ -1,0 +1,36 @@
+# Tier-0 architecture boundaries for igouss/pi-roam-elephants
+tier = 0
+
+[[unit]]
+name = "pi-roam-elephants-kit"
+path = "."
+language = "typescript"
+role = "kit"
+files = ["plugin.ts"]
+
+[[unit]]
+name = "pi-roam-elephants-api"
+path = "."
+language = "typescript"
+role = "api"
+files = ["contract.ts"]
+
+[[unit]]
+name = "pi-roam-elephants-core"
+path = "."
+language = "typescript"
+role = "domain"
+files = ["mount-adapter.ts"]
+
+[[unit]]
+name = "pi-roam-elephants-shell"
+path = "."
+language = "typescript"
+role = "entry"
+files = [
+  "foldback.ts",
+  "manifest.ts",
+  "server.ts",
+  "verifier.ts",
+  "wasm.ts",
+]
