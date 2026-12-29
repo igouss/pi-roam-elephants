@@ -1,0 +1,32 @@
+{
+  "name": "igouss-elephants",
+  "version": "0.1.0",
+  "description": "Thin native Pi Roam v1 plugin embedding elephants_wasm.wasm for role-based repository projections, zero-copy hidden-test verification, and verified git/jj fold-back.",
+  "type": "module",
+  "keywords": [
+    "pi-roam-plugin"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/igouss/pi-roam-elephants.git"
+  },
+  "exports": {
+    "./contract": "./contract.ts"
+  },
+  "scripts": {
+    "format": "biome check --write .",
+    "lint": "biome check --error-on-warnings --diagnostic-level=info .",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-timeout=60000 test/*.test.ts",
+    "check": "npm run typecheck && npm run lint && npm run test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@earendil-works/pi-roam": "^1.12.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-roam": "^1.11.0"
+  }
+}

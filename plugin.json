@@ -1,0 +1,8 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "igouss.elephants",
+  "version": "0.1.0",
+  "title": "Repository Views (Elephants)",
+  "icon": "layers",
+  "description": "Role-based repository views and zero-copy hidden-test verification powered by elephants_wasm.wasm and generic Gondolin layered mounts."
+}
