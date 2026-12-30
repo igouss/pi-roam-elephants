@@ -1,6 +1,4 @@
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
-import { pluginFile } from "@earendil-works/chord/plugins";
+import { loadWasmSource, WasmLinearMemoryBridge } from "@igouss/pi-roam-kit/server/wasm";
 
 export type AccessLevel = "Hidden" | "ReadOnly" | "ReadWrite";
 export type BaseMode = "LiveWorkingTree";
@@ -79,44 +77,47 @@ type WasmExports = {
   readonly elephants_last_len: () => number;
 };
 
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
-
-function defaultWasmPath(): string {
-  try {
-    return pluginFile("wasm/elephants_wasm.wasm");
-  } catch {
-    return resolve("wasm", "elephants_wasm.wasm");
-  }
-}
-
 /**
  * In-process WebAssembly client for `elephants_wasm.wasm` (`adr:stateless-wasm-json-ir`).
  */
 export class ElephantsKernel {
   readonly #exports: WasmExports;
+  readonly #bridge: WasmLinearMemoryBridge;
 
   private constructor(exports: WasmExports) {
     this.#exports = exports;
+    this.#bridge = new WasmLinearMemoryBridge(
+      {
+        memory: exports.memory,
+        alloc: exports.elephants_alloc,
+        dealloc: exports.elephants_dealloc,
+      },
+      "elephants",
+    );
   }
 
   static async load(wasmPath?: string): Promise<ElephantsKernel> {
-    const resolved = wasmPath ?? defaultWasmPath();
-    const bytes = await readFile(resolved);
-    const { instance } = await WebAssembly.instantiate(bytes, {});
+    const source = await loadWasmSource({
+      filename: "elephants_wasm.wasm",
+      envPrefix: "ELEPHANTS_WASM",
+      options: wasmPath === undefined ? {} : { wasmPath },
+    });
+    const instance =
+      source instanceof WebAssembly.Module
+        ? await WebAssembly.instantiate(source, {})
+        : (await WebAssembly.instantiate(source, {})).instance;
     return new ElephantsKernel(instance.exports as unknown as WasmExports);
   }
 
   dispatch(request: Record<string, unknown>): IrResponse {
-    const input = encoder.encode(JSON.stringify(request));
-    const inPtr = this.#exports.elephants_alloc(input.length);
-    new Uint8Array(this.#exports.memory.buffer, inPtr, input.length).set(input);
-    const outPtr = this.#exports.elephants_dispatch(inPtr, input.length);
-    const outLen = this.#exports.elephants_last_len();
-    this.#exports.elephants_dealloc(inPtr, input.length);
-    const outText = decoder.decode(new Uint8Array(this.#exports.memory.buffer, outPtr, outLen));
-    this.#exports.elephants_dealloc(outPtr, outLen);
-    return JSON.parse(outText) as IrResponse;
+    const { outPtr, outLen } = this.#bridge.withUtf8Input(
+      JSON.stringify(request),
+      (inPtr, inLen) => {
+        const ptr = this.#exports.elephants_dispatch(inPtr, inLen);
+        return { outPtr: ptr, outLen: this.#exports.elephants_last_len() };
+      },
+    );
+    return JSON.parse(this.#bridge.readPtrLen(outPtr, outLen)) as IrResponse;
   }
 
   compileMountPlan(args: {
