@@ -66,7 +66,6 @@ describe("pi-roam-elephants end-to-end spike workflow", () => {
       await mkdir(coderScratch, { recursive: true });
       await mkdir(evalScratch, { recursive: true });
 
-      // Initialize real canonical host git repository
       await writeFile(join(hostRepo, "src", "lib.rs"), "pub fn answer() -> i32 { 0 }\n");
       await writeFile(join(hostRepo, "src", "obsolete.rs"), "// remove me\n");
       await writeFile(join(hostRepo, "spec", "README.md"), "# Spec\n");
@@ -82,7 +81,6 @@ describe("pi-roam-elephants end-to-end spike workflow", () => {
       await execFileAsync("git", ["add", "-A"], { cwd: hostRepo });
       await execFileAsync("git", ["commit", "-m", "init"], { cwd: hostRepo });
 
-      // Load declarative workspace role catalog (with per-repo .elephants.json override)
       await writeFile(
         join(hostRepo, ".elephants.json"),
         JSON.stringify({
@@ -97,7 +95,6 @@ describe("pi-roam-elephants end-to-end spike workflow", () => {
       const evaluatorProfile = catalog["repo-a/evaluator"];
       assert.ok(coderProfile !== undefined && evaluatorProfile !== undefined);
 
-      // Compile generic Gondolin mounts for Coder (hiding holdout/.git/.jj, CoW upperdir, /scratch)
       const coderPlan = kernel.compileMountPlan({
         profile: coderProfile,
         hostRepoPath: hostRepo,
@@ -112,7 +109,6 @@ describe("pi-roam-elephants end-to-end spike workflow", () => {
       assert.deepEqual(coderMounts[0]?.readWritePaths, ["/src"]);
       assert.equal(coderMounts[1]?.guest, "/scratch");
 
-      // Simulate Coder CoW mutations inside coderUpper (host repo stays untouched)
       await writeFile(join(coderUpper, "src", "lib.rs"), "pub fn answer() -> i32 { 42 }\n");
       await writeFile(join(coderUpper, "src", "helper.rs"), "pub const ANSWER: i32 = 42;\n");
       const deltaEntries = [
@@ -126,7 +122,6 @@ describe("pi-roam-elephants end-to-end spike workflow", () => {
         return;
       }
 
-      // Gated fold-back without passing verification is refused by elephants_wasm.wasm
       await assert.rejects(
         () =>
           foldBackVerifiedDelta({
@@ -147,7 +142,6 @@ describe("pi-roam-elephants end-to-end spike workflow", () => {
         /VerificationRequired/,
       );
 
-      // Run zero-copy Evaluator verification stacking [hostRepo, coderUpper] read-only + holdout
       const evalRecord = await runZeroCopyVerification({
         kernel,
         verificationId: "eval-1",
@@ -169,12 +163,10 @@ describe("pi-roam-elephants end-to-end spike workflow", () => {
         },
       });
 
-      // Sanitized membrane exposes ZERO raw holdout output to candidate agent
       assert.equal("rawOutput" in evalRecord.sanitized, false);
       assert.equal(evalRecord.sanitized.passed, true);
       assert.equal(evalRecord.rawOutput, "SECRET_HOLDOUT_CASE_42=PASS");
 
-      // Fold back verified delta onto a fresh git branch without clobbering host main working tree
       const landed = await foldBackVerifiedDelta({
         kernel,
         hostRepoPath: hostRepo,
@@ -194,12 +186,10 @@ describe("pi-roam-elephants end-to-end spike workflow", () => {
       assert.equal(landed.vcs, "git");
       if (landed.vcs === "git") {
         assert.equal(landed.branch, "elephants/s-1-verified");
-        // Verify host `main` working tree was NEVER mutated
         assert.equal(
           await readFile(join(hostRepo, "src", "lib.rs"), "utf8"),
           "pub fn answer() -> i32 { 0 }\n",
         );
-        // Verify the landed branch contains exact Created / Modified / Deleted changes
         const { stdout: branchLib } = await execFileAsync(
           "git",
           ["show", "elephants/s-1-verified:src/lib.rs"],

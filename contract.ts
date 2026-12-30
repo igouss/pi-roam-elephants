@@ -13,8 +13,10 @@ import {
 
 /** Role-agnostic capability level serialized across Pi Roam state & RPCs. */
 export const AccessLevelSchema = oneOf("Hidden", "ReadOnly", "ReadWrite");
+export type AccessLevel = "Hidden" | "ReadOnly" | "ReadWrite";
 
 export const BaseModeSchema = lit("LiveWorkingTree");
+export type BaseMode = "LiveWorkingTree";
 
 export const DeltaKindSchema = oneOf("Created", "Modified", "Deleted");
 
@@ -23,11 +25,22 @@ export const PathRuleSchema = obj({
   access: AccessLevelSchema,
 });
 
+export type PathRule = {
+  readonly pattern: string;
+  readonly access: AccessLevel;
+};
+
 export const OverlaySpecSchema = obj({
   mount_point: str({ min: 1, max: 512 }),
   source_ref: str({ min: 1, max: 4096 }),
   access: AccessLevelSchema,
 });
+
+export type OverlaySpec = {
+  readonly mount_point: string;
+  readonly source_ref: string;
+  readonly access: AccessLevel;
+};
 
 export const PromotionGateSchema = union([
   lit("None"),
@@ -54,6 +67,16 @@ export const MountPlanSchema = obj({
   overlays: arr(OverlaySpecSchema, { max: 64 }),
   seal_vcs: bool(),
 });
+
+export type MountPlan = {
+  readonly base_mode: BaseMode;
+  readonly lower_layers: readonly string[];
+  readonly upperdir: string | null;
+  readonly scratch_dir: string | null;
+  readonly rules: readonly PathRule[];
+  readonly overlays: readonly OverlaySpec[];
+  readonly seal_vcs: boolean;
+};
 
 export const DeltaEntrySchema = obj({
   path: str({ min: 1, max: 4096 }),
