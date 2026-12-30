@@ -26,7 +26,7 @@
     "test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=60000 test/*.test.ts"
   },
   "dependencies": {
-    "@igouss/pi-roam-kit": "github:igouss/pi-roam-kit#v0.1.2"
+    "@igouss/pi-roam-kit": "github:igouss/pi-roam-kit#v0.1.4"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
