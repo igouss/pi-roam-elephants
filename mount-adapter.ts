@@ -1,4 +1,4 @@
-import type { MountPlan, PathRule } from "./wasm.ts";
+import type { MountPlan, PathRule } from "./contract.ts";
 
 /**
  * Plain JSON shape compatible with `igouss/pi-roam-gondolin`'s generic `Mount` contract

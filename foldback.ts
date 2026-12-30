@@ -68,7 +68,6 @@ async function foldBackIntoGitWorktree(
   branch: string,
   commitMessage: string,
 ): Promise<FoldBackTarget> {
-  // Use a temporary git worktree so the owner's active working tree is NEVER clobbered.
   const tempWorktree = join(dirname(upperdir), `.elephants-foldback-${Date.now()}`);
   await execFileAsync("git", ["worktree", "add", "-b", branch, tempWorktree, "HEAD"], {
     cwd: hostRepoPath,
